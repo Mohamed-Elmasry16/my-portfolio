@@ -1,0 +1,269 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: #0a0d14;
+    color: #ffffff;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: #0a0d14;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+}
+
+/* Minimal matte scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0d14;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e2433;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2563eb;
+}
+
+/* Clean matte surface cards (zero neon glow) */
+.matte-card {
+  background: #121620;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.matte-card-hover {
+  transition: border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 220ms ease;
+}
+
+.matte-card-hover:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-4px);
+}
+
+/* Subtle idle animations for the floating mini robot mascot */
+@keyframes robotFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes robotBlink {
+  0%, 44%, 48%, 100% {
+    transform: scaleY(1);
+  }
+  46% {
+    transform: scaleY(0.12);
+  }
+}
+
+.animate-robot-float {
+  animation: robotFloat 3.2s ease-in-out infinite;
+}
+
+.animate-robot-blink {
+  transform-origin: center;
+  animation: robotBlink 4.6s ease-in-out infinite;
+}
+
+/* 3D interactive folder perspective helpers */
+.folder-scene {
+  perspective: 1100px;
+}
+
+.folder-flap {
+  transform-origin: bottom center;
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 260ms ease;
+}
+
+.folder-scene:hover .folder-flap,
+.folder-scene:focus-visible .folder-flap {
+  transform: rotateX(-28deg) translateY(3px);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.folder-card-1,
+.folder-card-2,
+.folder-card-3 {
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 260ms ease;
+}
+
+.folder-scene:hover .folder-card-1,
+.folder-scene:focus-visible .folder-card-1 {
+  transform: translate(-18px, -42px) rotate(-9deg) scale(1.03);
+}
+
+.folder-scene:hover .folder-card-2,
+.folder-scene:focus-visible .folder-card-2 {
+  transform: translate(0px, -54px) rotate(0deg) scale(1.06);
+}
+
+.folder-scene:hover .folder-card-3,
+.folder-scene:focus-visible .folder-card-3 {
+  transform: translate(18px, -40px) rotate(9deg) scale(1.03);
+}
+
+/* Lightweight GPU-composited animations for live project demo previews on hover */
+@keyframes demoFlow {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes demoPulseRing {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes demoSweep {
+  0% {
+    transform: translateX(-12%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(108%);
+    opacity: 0;
+  }
+}
+
+@keyframes demoScrub {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demoLayerGlow {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-demo-flow {
+  stroke-dasharray: 10 22;
+  animation: demoFlow 1.35s linear infinite;
+}
+
+.animate-demo-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: demoPulseRing 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-demo-sweep {
+  animation: demoSweep 2.6s ease-in-out infinite;
+}
+
+.animate-demo-scrub {
+  transform-origin: left center;
+  animation: demoScrub 5.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-robot-float,
+  .animate-robot-blink,
+  .animate-demo-flow,
+  .animate-demo-pulse,
+  .animate-demo-sweep,
+  .animate-demo-scrub {
+    animation: none !important;
+  }
+}
+
+/* Clean print layout for the interactive CV sheet */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .cv-modal-backdrop,
+  .cv-modal-shell,
+  .cv-scroll-area,
+  .cv-paper,
+  .cv-paper * {
+    visibility: visible !important;
+  }
+  .cv-no-print {
+    display: none !important;
+  }
+  .cv-modal-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .cv-modal-shell {
+    max-height: none !important;
+    max-width: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+  .cv-scroll-area {
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+  .cv-paper {
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}
