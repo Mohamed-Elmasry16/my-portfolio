@@ -31,32 +31,7 @@ export interface ValidationResult {
 
 export const GUESTBOOK_STORAGE_KEY = 'mw_portfolio_guestbook_v1';
 
-export const DEFAULT_GUESTBOOK_ENTRIES: GuestbookEntry[] = [
-  {
-    id: 'seed-1',
-    name: 'Omar Hassan',
-    role: 'Senior ML Engineer · Cairo',
-    message:
-      'The training-free CMC-rw+ VLM ensemble results on DINOv3 are seriously impressive—clean engineering and zero free parameters.',
-    createdAt: 'Oct 18, 2026',
-  },
-  {
-    id: 'seed-2',
-    name: 'Salma El-Sayed',
-    role: 'BI & Analytics Lead',
-    message:
-      'Tried Recovera Copilot with Arabic queries—the deterministic sqlglot AST validator gives real peace of mind for warehouse safety.',
-    createdAt: 'Oct 12, 2026',
-  },
-  {
-    id: 'seed-3',
-    name: 'Karim Mansour',
-    role: 'PropTech Product Manager',
-    message:
-      'Estitio Real Estate AI brings much-needed pricing transparency across Greater Cairo and New Cairo. Love the X-Ray portfolio reveal too!',
-    createdAt: 'Oct 04, 2026',
-  },
-];
+export const DEFAULT_GUESTBOOK_ENTRIES: GuestbookEntry[] = [];
 
 export function parseRoute(pathname: string, search = '', hash = ''): AppRoute {
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
@@ -394,6 +369,7 @@ export function loadGuestbookEntries(storage?: Pick<Storage, 'getItem'>): Guestb
         typeof item === 'object' &&
         item !== null &&
         typeof item.id === 'string' &&
+        !item.id.startsWith('seed-') &&
         typeof item.name === 'string' &&
         typeof item.message === 'string'
     );

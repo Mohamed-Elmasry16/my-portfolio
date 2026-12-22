@@ -1,0 +1,8 @@
+name = "mohamed-waleed-portfolio"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "portfoliodb"
+database_id = "30ce9932-a64b-4ef4-acee-d5dcb286ae3a"

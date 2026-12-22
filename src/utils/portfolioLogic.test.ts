@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECTS } from '../data/portfolioData';
+import { PROFILE, PROJECTS } from '../data/portfolioData';
 import {
   buildRouteUrl,
   buildWeb3FormsPayload,
@@ -27,6 +27,15 @@ import {
   validateGuestbookInput,
   WEB3FORMS_ENDPOINT,
 } from './portfolioLogic';
+import {
+  buildD1QueryUrl,
+  DEFAULT_D1_DATABASE_ID,
+  fetchGuestbookFromD1,
+  insertGuestbookIntoD1,
+  resetTableReadyForTests,
+  resolveD1Config,
+  validateGuestbookPayload,
+} from '../server/d1Guestbook';
 
 test('parseRoute and buildRouteUrl handle home, portfolio tabs, and project slugs', () => {
   assert.deepEqual(parseRoute('/'), { page: 'home', section: undefined });
@@ -268,7 +277,17 @@ test('guestbook entries persist and reload from storage cleanly', () => {
     },
   };
 
-  assert.equal(loadGuestbookEntries(mockStorage).length, DEFAULT_GUESTBOOK_ENTRIES.length);
+  assert.equal(DEFAULT_GUESTBOOK_ENTRIES.length, 0);
+  assert.equal(loadGuestbookEntries(mockStorage).length, 0);
+  assert.equal(PROFILE.shortLocation, 'Banha, Qalyubia, Egypt');
+  assert.equal(PROFILE.location, 'Banha, Qalyubia, Egypt');
+
+  // Legacy fake seed entries cached in storage are stripped automatically
+  persistGuestbookEntries(
+    [{ id: 'seed-1', name: 'Fake', role: 'Seed', message: 'Old', createdAt: 'Oct 18, 2026' }],
+    mockStorage
+  );
+  assert.equal(loadGuestbookEntries(mockStorage).length, 0);
 
   const entry = createGuestbookEntry(
     { name: 'Layla', role: 'Data Scientist', message: 'Great VLM OSR results!' },
@@ -278,7 +297,7 @@ test('guestbook entries persist and reload from storage cleanly', () => {
   persistGuestbookEntries(updated, mockStorage);
 
   const reloaded = loadGuestbookEntries(mockStorage);
-  assert.equal(reloaded.length, DEFAULT_GUESTBOOK_ENTRIES.length + 1);
+  assert.equal(reloaded.length, 1);
   assert.equal(reloaded[0].name, 'Layla');
   assert.equal(reloaded[0].message, 'Great VLM OSR results!');
 });
@@ -370,4 +389,97 @@ test('Web3Forms contact submission sends exact payload, enforces res.ok && data.
     }) as typeof fetch
   );
   assert.equal(netErrRes.ok, false);
+});
+
+test('Cloudflare D1 guestbook client validates payloads, uses database 30ce9932-a64b-4ef4-acee-d5dcb286ae3a, and parameterizes SQL', async () => {
+  assert.equal(DEFAULT_D1_DATABASE_ID, '30ce9932-a64b-4ef4-acee-d5dcb286ae3a');
+
+  assert.equal(resolveD1Config({}), null);
+  const cfg = resolveD1Config({
+    CLOUDFLARE_ACCOUNT_ID: 'abcdef1234567890abcdef1234567890',
+    CLOUDFLARE_API_TOKEN: 'cf-test-token',
+  });
+  assert.ok(cfg);
+  assert.equal(cfg.databaseId, '30ce9932-a64b-4ef4-acee-d5dcb286ae3a');
+  assert.equal(
+    buildD1QueryUrl(cfg),
+    'https://api.cloudflare.com/client/v4/accounts/abcdef1234567890abcdef1234567890/d1/database/30ce9932-a64b-4ef4-acee-d5dcb286ae3a/query'
+  );
+
+  // Rejects botcheck and invalid inputs
+  const botCheck = validateGuestbookPayload({
+    name: 'Bot',
+    message: 'Spam message',
+    botcheck: true,
+  });
+  assert.equal(botCheck.ok, false);
+  assert.equal(!botCheck.ok && botCheck.blockedAsBot, true);
+
+  const shortMsg = validateGuestbookPayload({ name: 'Ali', message: 'hi' });
+  assert.equal(shortMsg.ok, false);
+
+  const valid = validateGuestbookPayload({
+    name: '  Mona  ',
+    role: '',
+    message: '  Great portfolio work!  ',
+  });
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.name, 'Mona');
+    assert.equal(valid.role, 'Visitor');
+    assert.equal(valid.message, 'Great portfolio work!');
+  }
+
+  // Parameterized SQL calls for insert + fetch
+  resetTableReadyForTests();
+  const calls: Array<{ url: string; sql: string; params: unknown[] }> = [];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const parsed = JSON.parse(String(init?.body)) as { sql: string; params: unknown[] };
+    calls.push({ url: String(url), sql: parsed.sql, params: parsed.params });
+    if (parsed.sql.includes('SELECT')) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          result: [
+            {
+              success: true,
+              results: [
+                {
+                  id: 'gb-1',
+                  name: 'Mona',
+                  role: 'AI Lead',
+                  message: 'Awesome BI & AI portfolio!',
+                  created_at: 'Dec 22, 2026',
+                },
+              ],
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(
+      JSON.stringify({ success: true, result: [{ success: true, results: [] }] }),
+      { status: 200 }
+    );
+  }) as typeof fetch;
+
+  const inserted = await insertGuestbookIntoD1(
+    cfg,
+    { name: 'Mona', role: 'AI Lead', message: 'Awesome BI & AI portfolio!' },
+    new Date('2026-12-22T12:00:00Z'),
+    fakeFetch
+  );
+  assert.equal(inserted.name, 'Mona');
+  assert.equal(inserted.role, 'AI Lead');
+
+  const insertCall = calls.find((c) => c.sql.includes('INSERT INTO guestbook_entries'));
+  assert.ok(insertCall);
+  assert.equal(insertCall.params[1], 'Mona');
+  assert.equal(insertCall.params[2], 'AI Lead');
+  assert.equal(insertCall.params[3], 'Awesome BI & AI portfolio!');
+
+  const fetched = await fetchGuestbookFromD1(cfg, fakeFetch);
+  assert.equal(fetched.length, 1);
+  assert.equal(fetched[0].createdAt, 'Dec 22, 2026');
 });

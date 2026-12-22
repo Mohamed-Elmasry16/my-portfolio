@@ -120,8 +120,8 @@ export const PROFILE = {
   bio: "AI Engineer, Data Scientist, and Pre-Master's AI researcher at Benha University building production LLMs, computer vision, and full-stack intelligent systems from first principles.",
   email: 'mwezzat16@gmail.com',
   phone: '+20 128 090 8922',
-  location: 'Banha, Egypt (Open to Smart Village, Giza & Remote)',
-  shortLocation: 'Banha / Smart Village, Egypt',
+  location: 'Banha, Qalyubia, Egypt',
+  shortLocation: 'Banha, Qalyubia, Egypt',
   militaryStatus: 'Completed',
   languages: [
     { language: 'Arabic', level: 'Native' },
@@ -194,7 +194,7 @@ export const EXPERIENCE: ExperienceItem[] = [
 export const CV_DATA = {
   fullName: 'Mohamed Waleed Ezzat',
   headline: 'AI Engineer / Software Engineer | Python, LLM, RAG, FastAPI',
-  location: 'Banha, Egypt',
+  location: 'Banha, Qalyubia, Egypt',
   phone: '+20 128 090 8922',
   email: 'mwezzat16@gmail.com',
   links: [
